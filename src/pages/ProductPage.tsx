@@ -18,16 +18,19 @@ import { BrandIcon } from '@/components/ui/BrandIcon';
 import { ProductCard } from '@/components/shop/ProductCard';
 import { PageLoader, ErrorBlock } from '@/components/ui/Misc';
 import { cn } from '@/lib/format';
+import { FALLBACK_MEN_PRODUCTS } from '@/data/fallbackCatalog';
 
 export function ProductPage() {
   const { slug } = useParams();
   const { data, loading, error, refetch } = useApi<{ product: ProductDTO; related: ProductDTO[]; reviews: ReviewDTO[] }>(`/api/products/${slug}`);
+  const fallbackProduct = FALLBACK_MEN_PRODUCTS.find((p) => p.slug === slug);
+  const effectiveData = data ?? (error && fallbackProduct ? { product: fallbackProduct, related: FALLBACK_MEN_PRODUCTS.filter((p) => p.id !== fallbackProduct.id).slice(0, 4), reviews: [] } : null);
   const [active, setActive] = useState(0);
   const [qty, setQty] = useState(1);
   const { settings, whatsapp } = useSettings();
   const { addItem, open } = useCart();
   const toast = useToast();
-  const p = data?.product;
+  const p = effectiveData?.product;
   useSEO(p ? `${p.name} — ${p.brand} · Réf. ${p.reference}` : 'Produit', p?.description);
 
   useEffect(() => {
@@ -35,8 +38,8 @@ export function ProductPage() {
     setQty(1);
   }, [slug]);
 
-  if (loading && !data) return <PageLoader label="Chargement du produit" />;
-  if (error || !p) return <div className="pt-32 pb-20"><ErrorBlock message={error ?? 'Produit introuvable.'} onRetry={refetch} /><div className="mt-6 text-center"><ButtonLink to="/boutique" variant="outline" size="sm">Retour à la boutique</ButtonLink></div></div>;
+  if (loading && !effectiveData) return <PageLoader label="Chargement du produit" />;
+  if (error && !fallbackProduct || !p) return <div className="pt-32 pb-20"><ErrorBlock message={error ?? 'Produit introuvable.'} onRetry={refetch} /><div className="mt-6 text-center"><ButtonLink to="/boutique" variant="outline" size="sm">Retour à la boutique</ButtonLink></div></div>;
 
   const waUrl = whatsapp(buildProductMessage(p, settings.brand.name));
   const priced = p.price != null;
@@ -142,17 +145,17 @@ export function ProductPage() {
       </div>
 
       {/* Avis clients */}
-      <ReviewsSection product={p} reviews={data.reviews} onAdded={refetch} />
+      <ReviewsSection product={p} reviews={effectiveData.reviews} onAdded={refetch} />
 
       {/* Produits similaires */}
-      {data.related.length > 0 && (
+      {effectiveData.related.length > 0 && (
         <section className="container-luxe mt-24">
           <div className="mb-10 flex items-end justify-between">
             <h2 className="font-display text-3xl text-champagne sm:text-4xl">Vous aimerez aussi</h2>
             <Link to="/boutique" className="link-underline hidden text-[11px] uppercase tracking-wide-luxe text-rose-powder sm:inline">Toute la boutique</Link>
           </div>
           <div className="grid grid-cols-2 gap-x-4 gap-y-10 sm:grid-cols-4 sm:gap-x-6">
-            {data.related.map((r, i) => <ProductCard key={r.id} product={r} index={i} />)}
+            {effectiveData.related.map((r, i) => <ProductCard key={r.id} product={r} index={i} />)}
           </div>
         </section>
       )}
