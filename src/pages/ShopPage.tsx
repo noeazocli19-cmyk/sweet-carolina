@@ -11,6 +11,7 @@ import { Button } from '@/components/ui/Button';
 import { EmptyState, PageLoader, ErrorBlock } from '@/components/ui/Misc';
 import { SORT_OPTIONS, GENDERS } from '@shared/constants';
 import type { CategoryDTO, ProductListResponse } from '@shared/types';
+import { FALLBACK_CATEGORIES, FALLBACK_PRODUCT_RESPONSE } from '@/data/fallbackCatalog';
 
 const TITLES: Record<string, string> = {
   '': 'Tous les parfums',
@@ -70,7 +71,9 @@ export function ShopPage() {
     limit: 12,
   });
   const { data, loading, error, refetch } = useApi<ProductListResponse>(`/api/products${url}`);
-  const { data: categories } = useApi<CategoryDTO[]>('/api/categories', []);
+  const { data: categories, error: categoriesError } = useApi<CategoryDTO[]>('/api/categories', []);
+  const effectiveData = data ?? (error ? FALLBACK_PRODUCT_RESPONSE : null);
+  const effectiveCategories = categories ?? (categoriesError ? FALLBACK_CATEGORIES : []);
   useSEO(TITLES[category] ?? 'Boutique', SUBTITLES[category] ?? settings.seo.description);
 
   const update = (patch: Record<string, string | null>) => {
@@ -84,7 +87,7 @@ export function ShopPage() {
   };
 
   const activeFilters = useMemo(() => ['gender', 'brand', 'availability', 'min', 'max'].filter((k) => params.get(k)), [params]);
-  const currentCategoryName = (categories ?? []).find((c) => c.slug === category)?.name ?? TITLES[category] ?? 'Boutique';
+  const currentCategoryName = effectiveCategories.find((c) => c.slug === category)?.name ?? TITLES[category] ?? 'Boutique';
 
   return (
     <div className="pt-24 sm:pt-28">
@@ -137,7 +140,7 @@ export function ShopPage() {
               </summary>
               <ul className="mt-4 space-y-2.5">
                 <li><button onClick={() => update({ category: null })} className={cn('link-underline text-sm transition-colors', !category ? 'text-rose-powder' : 'text-cream/65 hover:text-cream')}>Tous les parfums</button></li>
-                {(categories ?? []).map((c) => (
+                {effectiveCategories.map((c) => (
                   <li key={c.slug} className="flex items-center justify-between">
                     <button onClick={() => update({ category: c.slug })} className={cn('link-underline text-left text-sm transition-colors', category === c.slug ? 'text-rose-powder' : 'text-cream/65 hover:text-cream')}>{c.name}</button>
                     <span className="text-xs text-cream/35 tabular">{c.productCount}</span>
@@ -160,14 +163,14 @@ export function ShopPage() {
             <details className="group border-b border-white/[0.08] py-4 lg:border-none lg:py-0" {...(desktop ? { open: true } : {})}>
               <summary className="flex cursor-pointer list-none items-center justify-between text-[11px] uppercase tracking-luxe text-rose-powder lg:mt-8">Marques <span className="lg:hidden group-open:hidden">+</span><span className="hidden lg:hidden group-open:inline">−</span></summary>
               <ul className="mt-4 max-h-56 space-y-2 overflow-y-auto lg:max-h-none">
-                {(data?.brands ?? []).map((b) => (
+                {(effectiveData?.brands ?? []).map((b) => (
                   <li key={b.name}>
                     <button onClick={() => update({ brand: params.get('brand') === b.name ? null : b.name })} className={cn('flex w-full items-center justify-between text-left text-sm transition-colors', params.get('brand') === b.name ? 'text-rose-powder' : 'text-cream/65 hover:text-cream')}>
                       <span>{b.name}</span><span className="text-xs text-cream/35 tabular">{b.count}</span>
                     </button>
                   </li>
                 ))}
-                {!data && <li className="skeleton h-4 w-32" />}
+                {!effectiveData && <li className="skeleton h-4 w-32" />}
               </ul>
             </details>
             <details className="group border-b border-white/[0.08] py-4 lg:border-none lg:py-0" {...(desktop ? { open: true } : {})}>
@@ -184,7 +187,7 @@ export function ShopPage() {
                 <span className="text-cream/30">—</span>
                 <input type="number" min={0} placeholder="Max" value={params.get('max') ?? ''} onChange={(e) => update({ max: e.target.value || null })} className="field py-2 text-sm" aria-label="Prix maximum" />
               </div>
-              {data && data.priceRange.max > 0 && <p className="mt-2 text-xs text-cream/40">Fourchette : {formatFCFA(data.priceRange.min)} – {formatFCFA(data.priceRange.max)}</p>}
+              {effectiveData && effectiveData.priceRange.max > 0 && <p className="mt-2 text-xs text-cream/40">Fourchette : {formatFCFA(effectiveData.priceRange.min)} – {formatFCFA(effectiveData.priceRange.max)}</p>}
             </details>
           </aside>
 
@@ -197,8 +200,8 @@ export function ShopPage() {
                 ))}
               </div>
             )}
-            {error && <ErrorBlock message={error} onRetry={refetch} />}
-            {data && data.items.length === 0 && (
+            {error && !effectiveData && <ErrorBlock message={error} onRetry={refetch} />}
+            {effectiveData && effectiveData.items.length === 0 && (
               <EmptyState
                 icon={<SearchX className="h-7 w-7" strokeWidth={1.4} />}
                 title={q ? `Aucun résultat pour « ${q} »` : category === 'nouveautes' ? 'Aucune nouveauté référencée pour le moment' : 'Aucun produit dans cette catégorie pour le moment'}
@@ -206,16 +209,16 @@ export function ShopPage() {
                 action={<Button variant="outline" size="sm" onClick={() => { setSearch(''); setParams({}, { replace: true }); }}>Voir toute la boutique</Button>}
               />
             )}
-            {data && data.items.length > 0 && (
+            {effectiveData && effectiveData.items.length > 0 && (
               <>
-                <p className="mb-6 text-xs text-cream/45">{data.total} produit{data.total > 1 ? 's' : ''}{q ? ` pour « ${q} »` : ''}</p>
+                <p className="mb-6 text-xs text-cream/45">{effectiveData.total} produit{effectiveData.total > 1 ? 's' : ''}{q ? ` pour « ${q} »` : ''}</p>
                 <div className="grid grid-cols-2 gap-x-4 gap-y-10 sm:grid-cols-3 sm:gap-x-6 lg:gap-x-8">
-                  {data.items.map((p, i) => <ProductCard key={p.id} product={p} index={i} />)}
+                  {effectiveData.items.map((p, i) => <ProductCard key={p.id} product={p} index={i} />)}
                 </div>
-                {data.pages > 1 && (
+                {effectiveData.pages > 1 && (
                   <nav className="mt-14 flex items-center justify-center gap-2" aria-label="Pagination">
-                    {Array.from({ length: data.pages }).map((_, i) => (
-                      <button key={i} onClick={() => update({ page: String(i + 1) })} className={cn('flex h-10 w-10 items-center justify-center border text-sm transition-colors', data.page === i + 1 ? 'border-rose-powder bg-rose-powder text-noir' : 'border-white/10 text-cream/60 hover:border-rose-powder/50 hover:text-cream')} aria-current={data.page === i + 1 ? 'page' : undefined}>
+                    {Array.from({ length: effectiveData.pages }).map((_, i) => (
+                      <button key={i} onClick={() => update({ page: String(i + 1) })} className={cn('flex h-10 w-10 items-center justify-center border text-sm transition-colors', effectiveData.page === i + 1 ? 'border-rose-powder bg-rose-powder text-noir' : 'border-white/10 text-cream/60 hover:border-rose-powder/50 hover:text-cream')} aria-current={effectiveData.page === i + 1 ? 'page' : undefined}>
                         {i + 1}
                       </button>
                     ))}
