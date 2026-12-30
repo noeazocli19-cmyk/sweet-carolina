@@ -1,0 +1,265 @@
+@import "tailwindcss";
+
+/* ─────────────────────────────────────────────────────────────────────────────
+   SWEET CAROLINA — Système de design
+   Palette : noir profond / noir secondaire / rose poudré / rose champagne /
+             blanc crème / or élégant / bleu nuit
+   ───────────────────────────────────────────────────────────────────────────── */
+@theme {
+  --color-noir: #050505;
+  --color-noir-2: #111111;
+  --color-noir-3: #1a1a1a;
+  --color-rose-powder: #e8a6b5;
+  --color-rose-champagne: #d9a0aa;
+  --color-rose-deep: #c98392;
+  --color-cream: #fff8f5;
+  --color-cream-soft: #f3e9e6;
+  --color-gold: #c8a45d;
+  --color-gold-soft: #e2c98f;
+  --color-navy: #07152d;
+  --color-navy-2: #0b1f42;
+  --color-muted: #a39a97;
+  --color-line: rgba(255, 248, 245, 0.1);
+
+  --font-display: "Cormorant Garamond", "Georgia", "Times New Roman", serif;
+  --font-sans: "Jost", "Segoe UI", "Helvetica Neue", system-ui, sans-serif;
+
+  --ease-luxury: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-soft: cubic-bezier(0.4, 0, 0.2, 1);
+
+  --shadow-glow-rose: 0 0 60px rgba(232, 166, 181, 0.25);
+  --shadow-card: 0 20px 50px -20px rgba(0, 0, 0, 0.8);
+
+  --animate-fade-up: fade-up 0.9s var(--ease-luxury) both;
+  --animate-shimmer: shimmer 2.6s linear infinite;
+  --animate-float: float 6s ease-in-out infinite;
+  --animate-spin-slow: spin 28s linear infinite;
+  --animate-pulse-soft: pulse-soft 2.4s ease-in-out infinite;
+
+  @keyframes fade-up {
+    from { opacity: 0; transform: translateY(24px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+  @keyframes shimmer {
+    from { background-position: -200% 0; }
+    to { background-position: 200% 0; }
+  }
+  @keyframes float {
+    0%, 100% { transform: translateY(0); }
+    50% { transform: translateY(-10px); }
+  }
+  @keyframes pulse-soft {
+    0%, 100% { opacity: 0.55; }
+    50% { opacity: 1; }
+  }
+}
+
+/* ─── Base ─────────────────────────────────────────────────────────────────── */
+@layer base {
+  html {
+    scroll-behavior: smooth;
+    -webkit-text-size-adjust: 100%;
+  }
+  html.lenis-lock { overflow: hidden; }
+  body {
+    @apply bg-noir text-cream font-sans antialiased;
+    font-feature-settings: "liga", "kern";
+    text-rendering: optimizeLegibility;
+  }
+  ::selection {
+    background: var(--color-rose-powder);
+    color: var(--color-noir);
+  }
+  h1, h2, h3, .font-display {
+    font-family: var(--font-display);
+  }
+  /* Scrollbars discrets */
+  * {
+    scrollbar-width: thin;
+    scrollbar-color: rgba(232, 166, 181, 0.35) transparent;
+  }
+  *::-webkit-scrollbar { width: 8px; height: 8px; }
+  *::-webkit-scrollbar-thumb { background: rgba(232, 166, 181, 0.35); border-radius: 8px; }
+  *::-webkit-scrollbar-track { background: transparent; }
+
+  :focus-visible {
+    outline: 2px solid var(--color-gold);
+    outline-offset: 3px;
+    border-radius: 2px;
+  }
+
+  input, select, textarea, button {
+    font-family: inherit;
+  }
+  input[type="number"]::-webkit-inner-spin-button,
+  input[type="number"]::-webkit-outer-spin-button {
+    -webkit-appearance: none;
+    margin: 0;
+  }
+  input[type="number"] { -moz-appearance: textfield; appearance: textfield; }
+
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
+      scroll-behavior: auto !important;
+    }
+  }
+}
+
+/* ─── Utilitaires ──────────────────────────────────────────────────────────── */
+@utility tracking-luxe {
+  letter-spacing: 0.28em;
+}
+@utility tracking-wide-luxe {
+  letter-spacing: 0.18em;
+}
+@utility text-balance {
+  text-wrap: balance;
+}
+@utility tabular {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Conteneur premium */
+@utility container-luxe {
+  width: 100%;
+  margin-inline: auto;
+  max-width: 84rem;
+  padding-inline: 1.25rem;
+  @media (min-width: 640px) { padding-inline: 2rem; }
+  @media (min-width: 1280px) { padding-inline: 3rem; }
+}
+
+/* Ligne fine dorée */
+@utility hairline {
+  height: 1px;
+  background: linear-gradient(90deg, transparent, rgba(200, 164, 93, 0.6), transparent);
+}
+
+/* Surface verre noir */
+@utility glass-noir {
+  background: rgba(17, 17, 17, 0.72);
+  backdrop-filter: blur(18px) saturate(140%);
+  -webkit-backdrop-filter: blur(18px) saturate(140%);
+  border: 1px solid rgba(255, 248, 245, 0.08);
+}
+
+/* Texte dégradé champagne */
+@utility text-champagne {
+  background: linear-gradient(100deg, #fff8f5 0%, #e8a6b5 45%, #d9a0aa 70%, #fff8f5 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+/* ─── Composants ───────────────────────────────────────────────────────────── */
+@utility btn {
+  @apply relative inline-flex items-center justify-center gap-2 px-7 py-3.5 text-[13px] font-medium uppercase tracking-wide-luxe transition-all duration-500 select-none disabled:opacity-50 disabled:pointer-events-none cursor-pointer;
+  transition-timing-function: var(--ease-luxury);
+}
+
+@layer components {
+  .btn-primary {
+    @apply btn bg-rose-powder text-noir;
+    box-shadow: 0 10px 40px -12px rgba(232, 166, 181, 0.6);
+  }
+  .btn-primary:hover {
+    @apply bg-rose-champagne;
+    box-shadow: 0 16px 50px -10px rgba(232, 166, 181, 0.75);
+    transform: translateY(-2px);
+  }
+  .btn-outline {
+    @apply btn border border-cream/40 text-cream;
+    background: rgba(255, 248, 245, 0.02);
+  }
+  .btn-outline:hover {
+    @apply border-rose-powder text-rose-powder;
+    background: rgba(232, 166, 181, 0.08);
+  }
+  .btn-gold {
+    @apply btn border border-gold/70 text-gold;
+  }
+  .btn-gold:hover {
+    background: rgba(200, 164, 93, 0.12);
+    @apply border-gold-soft text-gold-soft;
+  }
+  .btn-ghost {
+    @apply btn text-cream/80;
+  }
+  .btn-ghost:hover { @apply text-rose-powder; }
+  .btn-dark {
+    @apply btn bg-noir text-cream border border-white/10;
+  }
+  .btn-dark:hover { @apply border-rose-powder/60; }
+
+  .btn-sm { @apply px-5 py-2.5 text-[11px]; }
+  .btn-lg { @apply px-10 py-4 text-sm; }
+
+  .eyebrow {
+    @apply text-[11px] sm:text-xs uppercase tracking-luxe text-rose-powder;
+  }
+  .eyebrow-gold { @apply text-[11px] sm:text-xs uppercase tracking-luxe text-gold; }
+
+  .field {
+    @apply w-full rounded-none border border-cream/15 bg-white/[0.03] px-4 py-3.5 text-[15px] text-cream placeholder:text-cream/35 transition-colors duration-300;
+  }
+  .field:focus {
+    @apply border-rose-powder/70 bg-white/[0.05] outline-none;
+  }
+  .field-error { @apply border-red-400/70; }
+  .label {
+    @apply block text-[11px] uppercase tracking-wide-luxe text-cream/60 mb-2;
+  }
+
+  .card-surface {
+    background: linear-gradient(160deg, #141414 0%, #0a0a0a 100%);
+    border: 1px solid rgba(255, 248, 245, 0.06);
+  }
+
+  /* Effet shimmer pour les squelettes */
+  .skeleton {
+    background: linear-gradient(90deg, #111 0%, #1c1c1c 50%, #111 100%);
+    background-size: 200% 100%;
+    @apply animate-shimmer;
+  }
+
+  /* Numéros de liste élégants */
+  .link-underline {
+    position: relative;
+  }
+  .link-underline::after {
+    content: "";
+    position: absolute;
+    left: 0; bottom: -3px;
+    width: 100%; height: 1px;
+    background: currentColor;
+    transform: scaleX(0);
+    transform-origin: right;
+    transition: transform 0.5s var(--ease-luxury);
+  }
+  .link-underline:hover::after { transform: scaleX(1); transform-origin: left; }
+
+  /* Nav active */
+  .nav-active { @apply text-rose-powder; }
+
+  /* Grain subtil pour les fonds cinématographiques */
+  .grain::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    opacity: 0.08;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.6'/%3E%3C/svg%3E");
+    mix-blend-mode: overlay;
+    z-index: 1;
+  }
+
+  .prose-luxe h2 { @apply font-display text-3xl sm:text-4xl text-cream mt-12 mb-4; }
+  .prose-luxe h3 { @apply font-display text-2xl text-rose-powder mt-8 mb-3; }
+  .prose-luxe p { @apply text-cream/75 leading-relaxed mb-5; }
+  .prose-luxe ul { @apply list-disc pl-6 mb-5 text-cream/75 space-y-2; }
+  .prose-luxe strong { @apply text-cream; }
+  .prose-luxe a { @apply text-rose-powder underline underline-offset-4; }
+}

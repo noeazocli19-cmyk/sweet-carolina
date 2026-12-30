@@ -1,0 +1,14 @@
+{
+  "name": "SWEET CAROLINA — Boutique de parfumerie",
+  "short_name": "SWEET CAROLINA",
+  "description": "Parfums homme, femme, mixte et mini-parfums 3 ml des grandes marques. Livraison à Cotonou, commande par WhatsApp.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#050505",
+  "theme_color": "#050505",
+  "lang": "fr",
+  "icons": [
+    { "src": "/brand/favicon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "/brand/favicon-512.png", "sizes": "512x512", "type": "image/png" }
+  ]
+}

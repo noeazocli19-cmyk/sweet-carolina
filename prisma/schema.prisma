@@ -1,0 +1,186 @@
+// ─────────────────────────────────────────────────────────────────────────────
+// SWEET CAROLINA — Schéma de données
+// Portable : SQLite par défaut (zéro configuration), PostgreSQL en production.
+// Pour PostgreSQL : remplacer provider = "sqlite" par "postgresql" puis
+// `pnpm prisma migrate dev --name init` (voir README).
+// Les énumérations sont stockées en String (non supportées par le connecteur SQLite).
+// ─────────────────────────────────────────────────────────────────────────────
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model Product {
+  id               String   @id @default(cuid())
+  reference        String   @unique // 301, 302, 001, FR49… (distincts)
+  slug             String   @unique
+  name             String
+  brand            String
+  description      String   @default("")
+  notes            String   @default("") // JSON {top,heart,base} — uniquement si vérifiées
+  categoryId       String
+  category         Category @relation(fields: [categoryId], references: [id])
+  gender           String   @default("homme") // homme | femme | mixte
+  volume           String   @default("") // contenance : "3 ml", "50 ml"…
+  price            Int? // FCFA — null = prix sur demande
+  comparePrice     Int? // prix barré (promotion)
+  stock            Int      @default(0)
+  trackStock       Boolean  @default(true)
+  isActive         Boolean  @default(true)
+  isFeatured       Boolean  @default(false) // nouveautés / mise en avant
+  isBestseller     Boolean  @default(false)
+  isPromo          Boolean  @default(false)
+  images           String   @default("[]") // JSON string[] — URL des visuels
+  illustrationOnly Boolean  @default(true) // visuels d'illustration (non photographies des produits)
+  needsReview      Boolean  @default(false) // donnée relevée d'affiche, à vérifier
+  sortOrder        Int      @default(0)
+  createdAt        DateTime @default(now())
+  updatedAt        DateTime @updatedAt
+
+  orderItems OrderItem[]
+  reviews    Review[]
+
+  @@index([categoryId])
+  @@index([isActive])
+  @@index([gender])
+}
+
+model Category {
+  id          String    @id @default(cuid())
+  slug        String    @unique
+  name        String
+  description String    @default("")
+  image       String?
+  sortOrder   Int       @default(0)
+  isActive    Boolean   @default(true)
+  products    Product[]
+}
+
+model Order {
+  id                  String      @id @default(cuid())
+  reference           String      @unique // SC-20261230-A1B2
+  status              String      @default("PENDING") // PENDING | CONFIRMED | SHIPPED | DELIVERED | CANCELLED
+  paymentMethod       String      @default("CASH_ON_DELIVERY") // CASH_ON_DELIVERY | MOBILE_MONEY | WHATSAPP
+  paymentStatus       String      @default("UNPAID") // UNPAID | PAID | REFUNDED
+  customerName        String
+  customerPhone       String
+  customerEmail       String?
+  address             String
+  city                String
+  deliveryInstructions String?
+  deliveryFee         Int         @default(0)
+  deliveryFeeKnown    Boolean     @default(true)
+  subtotal            Int
+  discount            Int         @default(0)
+  total               Int
+  userId              String?
+  user                User?       @relation(fields: [userId], references: [id])
+  note                String?
+  cancelReason        String?
+  confirmedAt         DateTime?
+  deliveredAt         DateTime?
+  items               OrderItem[]
+  createdAt           DateTime    @default(now())
+  updatedAt           DateTime    @updatedAt
+
+  @@index([status])
+  @@index([createdAt])
+}
+
+model OrderItem {
+  id               String  @id @default(cuid())
+  orderId          String
+  order            Order   @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  productId        String?
+  product          Product? @relation(fields: [productId], references: [id], onDelete: SetNull)
+  productReference String
+  productName      String
+  unitPrice        Int? // null = prix confirmé par le vendeur
+  quantity         Int
+  lineTotal        Int?
+}
+
+model User {
+  id           String    @id @default(cuid())
+  email        String    @unique
+  passwordHash String
+  role         String    @default("CUSTOMER") // ADMIN | CUSTOMER
+  name         String?
+  phone        String?
+  isActive     Boolean   @default(true)
+  orders       Order[]
+  sessions     Session[]
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
+}
+
+model Session {
+  id        String   @id // sha256(token)
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  expiresAt DateTime
+  createdAt DateTime @default(now())
+
+  @@index([userId])
+}
+
+model Review {
+  id         String   @id @default(cuid())
+  productId  String
+  product    Product  @relation(fields: [productId], references: [id], onDelete: Cascade)
+  orderId    String?
+  authorName String
+  rating     Int
+  comment    String
+  status     String   @default("PENDING") // PENDING | APPROVED | REJECTED
+  createdAt  DateTime @default(now())
+
+  @@index([productId])
+  @@index([status])
+}
+
+model PromoOffer {
+  id          String    @id @default(cuid())
+  title       String
+  subtitle    String    @default("")
+  description String    @default("")
+  badge       String    @default("")
+  price       Int?
+  productId   String? // produit lié (pack)
+  image       String?
+  endsAt      DateTime? // null = pas de compte à rebours
+  isActive    Boolean   @default(true)
+  sortOrder   Int       @default(0)
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+}
+
+// Contenus promotionnels (réseaux sociaux) — liens vers de vraies publications uniquement.
+model PromoContent {
+  id        String   @id @default(cuid())
+  title     String
+  platform  String // tiktok | facebook | whatsapp | instagram | youtube
+  url       String
+  thumbnail String?
+  caption   String   @default("")
+  isActive  Boolean  @default(true)
+  sortOrder Int      @default(0)
+}
+
+// Paramètres (JSON) : marque, WhatsApp, réseaux, contact, livraison, paiement, accueil.
+model Setting {
+  key       String   @id
+  value     String // JSON
+  updatedAt DateTime @updatedAt
+}
+
+model Page {
+  slug      String   @id
+  title     String
+  content   String // Markdown
+  updatedAt DateTime @updatedAt
+}
