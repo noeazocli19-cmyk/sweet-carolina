@@ -4,7 +4,6 @@ import { ArrowRight, Car, Gift, ShieldCheck, RotateCcw, Plus } from 'lucide-reac
 import { useState, useEffect } from 'react';
 import { useApi } from '@/hooks/useFetch';
 import { useSettings } from '@/hooks/useSettings';
-import { useCart } from '@/hooks/useCart';
 import { SectionHeading, EmptyState } from '@/components/ui/Misc';
 import { Reveal, Stagger, Item } from '@/components/ui/Reveal';
 import { ProductCard } from '@/components/shop/ProductCard';
@@ -12,6 +11,25 @@ import { Price } from '@/components/ui/Price';
 import { BrandIcon, platformFromUrl } from '@/components/ui/BrandIcon';
 import { PLATFORM_LABELS } from '@shared/constants';
 import type { CategoryDTO, ProductDTO, PromoOfferDTO, PromoContentDTO } from '@shared/types';
+
+const COLLECTION_IMAGES: Record<string, string> = {
+  femme: '/images/illustrations/cat-femme.webp',
+  homme: '/images/illustrations/cat-homme.webp',
+  'mini-parfums': '/images/illustrations/mini-category.webp',
+  mixte: '/images/illustrations/cat-mixte.webp',
+};
+
+const MEN_FALLBACK = [
+  { name: 'One Million Prestige For Him', brand: 'Paco Rabanne', reference: '301', image: '/images/illustrations/m-301.webp', slug: 'one-million-prestige-for-him' },
+  { name: 'Acqua di Gio Deep Blue For Him', brand: 'Armani', reference: '302', image: '/images/illustrations/m-302.webp', slug: 'acqua-di-gio-deep-blue-for-him' },
+  { name: 'The One Pure Ego For Him', brand: "D&G", reference: '304', image: '/images/illustrations/m-304.webp', slug: 'the-one-pure-ego-for-him' },
+  { name: "Nuit de L'Homme Obscuro", brand: 'YSL', reference: '320', image: '/images/illustrations/m-320.webp', slug: 'nuit-de-lhomme-obscuro' },
+];
+
+const PACK_FALLBACK = [
+  { name: 'Demi-douzaine - 6 parfums 3 ml', image: '/images/illustrations/mini-half-dozen.webp', description: 'Six mini-parfums 3 ml pour découvrir plusieurs fragrances.', volume: '6 x 3 ml', price: 6000, comparePrice: null, isPromo: true },
+  { name: 'Douzaine - 12 parfums 3 ml', image: '/images/illustrations/mini-dozen.webp', description: 'Douze mini-parfums 3 ml pour varier les sensations.', volume: '12 x 3 ml', price: 12000, comparePrice: null, isPromo: true },
+];
 
 // ─── Collections ────────────────────────────────────────────────────────────
 export function Collections() {
@@ -33,11 +51,7 @@ export function Collections() {
           {cards.map(({ slug, title, text, c }) => (
             <Item key={slug}>
               <Link to={`/boutique?category=${slug}`} className="group relative block aspect-[3/4] overflow-hidden bg-noir-2">
-                {c?.image ? (
-                  <motion.img src={c.image} alt={c.name} loading="lazy" decoding="async" whileHover={{ scale: 1.05 }} transition={{ duration: 1.2 }} className="absolute inset-0 h-full w-full object-cover opacity-80 transition-opacity duration-700 group-hover:opacity-100" />
-                ) : (
-                  <div className="absolute inset-0 bg-gradient-to-br from-navy to-noir" />
-                )}
+                <motion.img src={c?.image || COLLECTION_IMAGES[slug]} alt={title} loading="lazy" decoding="async" whileHover={{ scale: 1.05 }} transition={{ duration: 1.2 }} className="absolute inset-0 h-full w-full object-cover opacity-80 transition-opacity duration-700 group-hover:opacity-100" />
                 <div className="absolute inset-0 bg-gradient-to-t from-noir via-noir/30 to-transparent" />
                 <div className="absolute inset-x-0 bottom-0 p-6">
                   <p className="font-display text-3xl text-cream transition-colors group-hover:text-rose-powder">{title}</p>
@@ -60,7 +74,10 @@ export function Collections() {
 export function MenCollection() {
   const { settings } = useSettings();
   const { data } = useApi<{ items: ProductDTO[] }>('/api/products?category=homme&limit=8', []);
-  const items = data?.items ?? [];
+  const apiItems = data?.items ?? [];
+  const items = apiItems.length > 0
+    ? apiItems.map((p) => ({ name: p.name, brand: p.brand, reference: p.reference, image: p.images[0], slug: p.slug }))
+    : MEN_FALLBACK;
   return (
     <section className="relative overflow-hidden bg-navy py-24 text-cream sm:py-32">
       <div className="pointer-events-none absolute inset-0 opacity-45">
@@ -80,12 +97,11 @@ export function MenCollection() {
             </div>
           </Reveal>
           <div className="flex gap-4 overflow-x-auto pb-4 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
-            {items.length === 0 && <p className="text-sm text-cream/50">Collection en cours de mise en ligne.</p>}
-            {items.map((p, i) => (
-              <div key={p.id} className="w-[220px] shrink-0 sm:w-[240px]">
+            {items.map((p) => (
+              <div key={p.reference} className="w-[220px] shrink-0 sm:w-[240px]">
                 <Link to={`/produit/${p.slug}`} className="group block">
                   <div className="aspect-[4/5] overflow-hidden border border-gold/20 bg-noir-2">
-                    <motion.img src={p.images[0]} alt={`Illustration ${p.name}`} loading="lazy" decoding="async" whileHover={{ scale: 1.06 }} transition={{ duration: 1 }} className="h-full w-full object-cover" />
+                    <motion.img src={p.image} alt={`Illustration ${p.name}`} loading="lazy" decoding="async" whileHover={{ scale: 1.06 }} transition={{ duration: 1 }} className="h-full w-full object-cover" />
                   </div>
                   <p className="mt-3 text-[10px] uppercase tracking-widest text-gold">{p.brand}</p>
                   <p className="font-display text-lg leading-snug text-cream group-hover:text-gold-soft">{p.name}</p>
@@ -123,11 +139,22 @@ function useCountdown(endsAt: string | null) {
 
 export function FlashSale() {
   const { settings } = useSettings();
-  const { addItem } = useCart();
   const { data: offers } = useApi<PromoOfferDTO[]>('/api/promo-offers', []);
   const { data: packs } = useApi<{ items: ProductDTO[] }>('/api/products?category=mini-parfums&limit=6', []);
   const offer = offers?.[0];
   const countdown = useCountdown(offer?.endsAt ?? null);
+  const apiPacks = packs?.items ?? [];
+  const displayPacks = apiPacks.length > 0
+    ? apiPacks.map((p) => ({
+        name: p.name,
+        image: p.images[0],
+        description: p.description,
+        volume: p.volume,
+        price: p.price,
+        comparePrice: p.comparePrice,
+        isPromo: p.isPromo,
+      }))
+    : PACK_FALLBACK;
   const benefits = [
     { icon: Car, title: 'Facile à transporter', text: 'Le format 3 ml se glisse dans un sac ou une poche.' },
     { icon: Gift, title: 'Idéal pour offrir', text: 'Une attention élégante à petit prix.' },
@@ -166,11 +193,11 @@ export function FlashSale() {
         )}
 
         <Stagger className="mt-14 grid gap-6 md:grid-cols-2">
-          {(packs?.items ?? []).map((p) => (
-            <Item key={p.id}>
+          {displayPacks.map((p) => (
+            <Item key={p.name}>
               <div className="card-surface group grid overflow-hidden sm:grid-cols-[1fr_1.1fr]">
-                <Link to={`/produit/${p.slug}`} className="relative block aspect-square overflow-hidden sm:aspect-auto sm:min-h-[300px]">
-                  <motion.img src={p.images[0]} alt={`Illustration ${p.name}`} loading="lazy" decoding="async" whileHover={{ scale: 1.05 }} transition={{ duration: 1.2 }} className="absolute inset-0 h-full w-full object-cover" />
+                <Link to="/boutique?category=mini-parfums" className="relative block aspect-square overflow-hidden sm:aspect-auto sm:min-h-[300px]">
+                  <motion.img src={p.image} alt={`Illustration ${p.name}`} loading="lazy" decoding="async" whileHover={{ scale: 1.05 }} transition={{ duration: 1.2 }} className="absolute inset-0 h-full w-full object-cover" />
                   <span className="absolute left-4 top-4 bg-rose-powder px-2.5 py-1 text-[10px] font-semibold uppercase tracking-widest text-noir">3 ml</span>
                 </Link>
                 <div className="flex flex-col p-6 sm:p-8">
@@ -182,8 +209,7 @@ export function FlashSale() {
                     <span className="text-xs text-cream/50">{p.volume} · grandes marques</span>
                   </div>
                   <div className="mt-6 flex flex-wrap gap-3">
-                    <button onClick={() => addItem(p)} className="btn btn-primary btn-sm"><Plus className="h-4 w-4" /> Ajouter au panier</button>
-                    <Link to={`/produit/${p.slug}`} className="btn btn-outline btn-sm">Détails</Link>
+                    <Link to="/boutique?category=mini-parfums" className="btn btn-primary btn-sm">Découvrir</Link>
                   </div>
                 </div>
               </div>
